@@ -1,5 +1,7 @@
 # 添加新的 Agent
 
+如果新 Agent 只需要自定义人设、回复规则、发送参数、基础关系阶段和短期记忆，优先使用 [`CONFIGURABLE_AGENT.md`](CONFIGURABLE_AGENT.md) 中的配置驱动骨架，不需要新增 TypeScript 适配器。本文件适用于需要新协议、工具调用、专属记忆或其他自定义代码的 Agent。
+
 本文说明如何为本项目新增 agent 适配器。OneBot 连接、QQ 权限校验和消息发送由桥接层统一处理；新 agent 只需要接收标准请求并返回一段文本。
 
 ## 1. Agent 接口

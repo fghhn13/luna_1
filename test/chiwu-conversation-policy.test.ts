@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   asksAboutChiwuSensitivePersonalTopic,
+  asksAboutHighRiskIdentityTopic,
+  getSensitivePersonalTopicReply,
   isEarlyRelationship,
   removeEarlyStageFollowUp,
   shouldBlockSensitivePersonalTopic
@@ -16,6 +18,31 @@ test("early relationship blocks questions about Chiwu personal history", () => {
   assert.equal(shouldBlockSensitivePersonalTopic("你小时候过得怎么样？", relationship), true);
   assert.equal(shouldBlockSensitivePersonalTopic("你的妈妈是怎样的人？", relationship), true);
   assert.equal(shouldBlockSensitivePersonalTopic("说说你的经历", relationship), true);
+});
+
+test("known relationship may discuss general personal history but not identifying details", () => {
+  const known = { ...createInitialRelationship(Date.now()), familiarity: 25 };
+  assert.equal(shouldBlockSensitivePersonalTopic("你的妈妈是怎样的人？", known), false);
+  assert.equal(shouldBlockSensitivePersonalTopic("你小时候开心吗？", known), false);
+  assert.equal(shouldBlockSensitivePersonalTopic("你的真名是什么？", known), true);
+  assert.equal(getSensitivePersonalTopicReply("你的真名是什么？", known), "具体身份信息不说。");
+});
+
+test("trusted relationships keep identity boundaries with a less hostile refusal", () => {
+  const trusted = {
+    ...createInitialRelationship(Date.now()),
+    familiarity: 55,
+    trust: 60,
+    safety: 60,
+    closeness: 40,
+    vigilance: 25
+  };
+  assert.equal(shouldBlockSensitivePersonalTopic("聊聊你的家庭吧", trusted), false);
+  assert.equal(asksAboutHighRiskIdentityTopic("你住在哪？"), true);
+  assert.equal(
+    getSensitivePersonalTopicReply("你住在哪？", trusted),
+    "这个还是不告诉你，别的可以聊。"
+  );
 });
 
 test("general non-sensitive topics are not treated as Chiwu private information", () => {

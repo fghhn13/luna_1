@@ -40,3 +40,19 @@ test("human-chat command replies follow the same delivery constraints", () => {
   assert.ok(plan.messages.every((message) => Array.from(message.text).length <= 30));
   assert.ok(plan.messages.every((message) => message.delayBeforeMs > 0));
 });
+
+test("human-chat plugin accepts per-agent delivery limits", () => {
+  const plan = parseHumanChatResponse(
+    JSON.stringify({ reply: true, messages: ["123456789", "abcdefghij", "不会发送"] }),
+    {
+      maxMessages: 2,
+      maxMessageCharacters: 5,
+      typingBaseMs: 10,
+      typingPerCharacterMs: 2,
+      typingMaxMs: 100
+    }
+  );
+  assert.equal(plan.messages.length, 2);
+  assert.ok(plan.messages.every((message) => Array.from(message.text).length <= 5));
+  assert.equal(plan.messages[0]?.delayBeforeMs, 20);
+});

@@ -3,8 +3,10 @@ import test from "node:test";
 import { buildChiwuSystemPrompt } from "../src/agents/chiwu/prompt.js";
 import {
   createInitialRelationship,
+  describeRelationship,
   getRelationshipStage,
-  recordNormalInteraction
+  recordNormalInteraction,
+  setOverallFavorability
 } from "../src/agents/chiwu/relationship.js";
 
 test("Chiwu prompt contains the core persona, boundaries, and Shanghai time", () => {
@@ -42,4 +44,17 @@ test("Chiwu relationship starts guarded but grows familiarity slowly", () => {
   assert.equal(afterOne.familiarity, 6);
   assert.equal(afterOne.trust, 20);
   assert.equal(afterOne.totalInteractions, 1);
+});
+
+test("trusted and close relationship instructions are warm and permit safe self-disclosure", () => {
+  const now = Date.parse("2026-07-14T00:00:00.000Z");
+  const trusted = setOverallFavorability(createInitialRelationship(now), 50, now);
+  const close = setOverallFavorability(createInitialRelationship(now), 70, now);
+
+  assert.equal(getRelationshipStage(trusted), "trusted");
+  assert.match(describeRelationship(trusted), /不要再故意冷淡/u);
+  assert.match(describeRelationship(trusted), /普通家庭感受/u);
+  assert.equal(getRelationshipStage(close), "close");
+  assert.match(describeRelationship(close), /主动开启或延续话题/u);
+  assert.match(describeRelationship(close), /想念或依赖/u);
 });

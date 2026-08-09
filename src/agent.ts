@@ -3,6 +3,13 @@ import type { AgentAdapter, AgentRequest } from "./types.js";
 import { ChiwuAgent } from "./agents/chiwu/chiwu-agent.js";
 import { ChiwuOpenAIClient } from "./agents/chiwu/openai-client.js";
 import { ChiwuMemory } from "./agents/chiwu/memory.js";
+import { ElenaAgent } from "./agents/elena/elena-agent.js";
+import { ElenaOpenAIClient } from "./agents/elena/openai-client.js";
+import { ElenaMemory } from "./agents/elena/memory.js";
+import { ConfigurableAgent } from "./agents/configurable/configurable-agent.js";
+import { loadAgentDefinition } from "./agents/configurable/definition.js";
+import { ConfigurableAgentMemory } from "./agents/configurable/memory.js";
+import { ConfigurableOpenAIClient } from "./agents/configurable/openai-client.js";
 
 class MockAgent implements AgentAdapter {
   async reply(request: AgentRequest): Promise<string> {
@@ -170,6 +177,21 @@ type AgentLogger = {
 };
 
 export function createAgent(config: Config, logger?: AgentLogger): AgentAdapter {
+  if (config.AGENT_ADAPTER === "configurable") {
+    const definition = loadAgentDefinition(config.CONFIGURABLE_AGENT_FILE);
+    const client = new ConfigurableOpenAIClient(config, definition, (metric) => {
+      logger?.info(metric, "Configurable agent API request completed");
+    });
+    const memory = new ConfigurableAgentMemory({
+      definitionId: definition.id,
+      initialFavorability: definition.relationship.initialFavorability,
+      gainPerInteraction: definition.relationship.gainPerInteraction,
+      maxMessages: definition.memory.maxMessages,
+      ttlMs: definition.memory.ttlDays * 24 * 60 * 60 * 1000,
+      storageFile: config.CONFIGURABLE_MEMORY_FILE
+    });
+    return new ConfigurableAgent(definition, client, memory, config.commandUserIds);
+  }
   if (config.AGENT_ADAPTER === "chiwu") {
     const client = new ChiwuOpenAIClient(config, (metric) => {
       logger?.info(metric, "Chiwu API request completed");
@@ -180,6 +202,22 @@ export function createAgent(config: Config, logger?: AgentLogger): AgentAdapter 
       ttlMs: config.CHIWU_MEMORY_TTL_DAYS * 24 * 60 * 60 * 1000
     });
     return new ChiwuAgent(
+      client,
+      memory,
+      config.NANA3_OPENAI_MODEL,
+      config.commandUserIds
+    );
+  }
+  if (config.AGENT_ADAPTER === "elena") {
+    const client = new ElenaOpenAIClient(config, (metric) => {
+      logger?.info(metric, "Elena API request completed");
+    });
+    const memory = new ElenaMemory({
+      maxMessages: config.ELENA_MEMORY_MAX_MESSAGES,
+      storageFile: config.ELENA_MEMORY_FILE,
+      ttlMs: config.ELENA_MEMORY_TTL_DAYS * 24 * 60 * 60 * 1000
+    });
+    return new ElenaAgent(
       client,
       memory,
       config.NANA3_OPENAI_MODEL,

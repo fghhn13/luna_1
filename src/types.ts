@@ -20,6 +20,8 @@ export interface AgentRequest {
   sessionId: string;
   userId: string;
   groupId?: string;
+  /** HTTPS or data-URL images for vision-capable adapters. */
+  images?: string[];
 }
 
 export interface AgentReplyMessage {

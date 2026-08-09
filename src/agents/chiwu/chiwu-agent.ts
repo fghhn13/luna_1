@@ -8,8 +8,8 @@ import { ChiwuApiError } from "./openai-client.js";
 import { buildChiwuSystemPrompt } from "./prompt.js";
 import { getOverallFavorability, getRelationshipStageLabel } from "./relationship.js";
 import {
+  getSensitivePersonalTopicReply,
   removeEarlyStageFollowUp,
-  shouldBlockSensitivePersonalTopic
 } from "./conversation-policy.js";
 import {
   createManualProfileUpdate,
@@ -111,8 +111,9 @@ export class ChiwuAgent implements AgentAdapter {
     }
 
     const relationship = this.memory.getRelationship(request.sessionId);
-    if (shouldBlockSensitivePersonalTopic(text, relationship)) {
-      const refusal = "这些不想说。";
+    const sensitiveTopicReply = getSensitivePersonalTopicReply(text, relationship);
+    if (sensitiveTopicReply) {
+      const refusal = sensitiveTopicReply;
       const result = this.memory.appendInteraction(request.sessionId, text, refusal);
       this.memory.updateRollingSummary(request.sessionId, undefined, result.evictedMessages);
       return createHumanChatReply(refusal);

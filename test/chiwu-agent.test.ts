@@ -142,6 +142,33 @@ test("Chiwu still answers non-sensitive questions in an early relationship", asy
   assert.equal(client.calls.length, 1);
 });
 
+test("Chiwu lets trusted relationships discuss non-identifying family experiences", async () => {
+  const client = new RecordingClient();
+  const memory = new ChiwuMemory();
+  memory.setFavorability("private:1", 50);
+  const agent = new ChiwuAgent(client, memory);
+
+  assert.equal(
+    replyText(await agent.reply({ ...request, text: "你和妈妈的关系怎么样？" })),
+    "reply-1"
+  );
+  assert.equal(client.calls.length, 1);
+  assert.match(client.calls[0]?.[0]?.content ?? "", /不要再故意冷淡/u);
+});
+
+test("Chiwu keeps identifying details private without a cold close-stage refusal", async () => {
+  const client = new RecordingClient();
+  const memory = new ChiwuMemory();
+  memory.setFavorability("private:1", 70);
+  const agent = new ChiwuAgent(client, memory);
+
+  assert.equal(
+    replyText(await agent.reply({ ...request, text: "你现在住在哪？" })),
+    "这个还是不告诉你，别的可以聊。"
+  );
+  assert.equal(client.calls.length, 0);
+});
+
 test("Chiwu stores profile updates only for private chat", async () => {
   const response = JSON.stringify({
     reply: true,
